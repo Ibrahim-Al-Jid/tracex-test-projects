@@ -1,0 +1,17 @@
+{
+  "name": "dev-console",
+  "version": "1.0.0",
+  "description": "Notes API with a browser client on another origin",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "cors": "2.8.5",
+    "errorhandler": "1.5.1",
+    "express": "4.22.3"
+  }
+}

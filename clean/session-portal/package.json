@@ -1,0 +1,16 @@
+{
+  "name": "session-portal",
+  "version": "1.0.0",
+  "description": "Small login portal with cookie sessions",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "4.22.3",
+    "express-session": "1.19.0"
+  }
+}
