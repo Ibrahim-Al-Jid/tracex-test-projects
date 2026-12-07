@@ -1,0 +1,15 @@
+{
+  "name": "release-bundler",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Builds the static bundles the marketing site ships",
+  "main": "index.js",
+  "scripts": {
+    "build": "node index.js",
+    "test": "node test/smoke.js"
+  },
+  "dependencies": {
+    "left-pad": "1.3.0",
+    "lodash": "4.18.1"
+  }
+}

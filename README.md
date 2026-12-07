@@ -1,42 +1,59 @@
 # tracex-test-projects
 
-Ten small Express apps for trying TraceX by hand. There are five projects, each in two versions:
+Ten small projects for trying TraceX by hand: five carry a planted weakness, five are written the way a careful
+project is written. They are built against tracex `main` at `101841c` (2026-12-07), which runs thirty checks.
 
-- `positive/<name>`: the application with one planted weakness (or two, listed below).
-- `clean/<name>`: the same application written without it. It is not the bad line commented out: the clean twin uses the safe setting, pinned registry versions and no risky install settings.
+Every check in the registry fires in at least one positive project, and no clean project produces a finding.
 
-The five projects together cover all nine checks the engine has today, plus the lockfile and dependency path. Nothing here runs anything when installed, holds a real secret, or contains malware. Every project installs with `npm ci` and loads.
+## The ten
 
-## The five projects
-
-| Project | Positive version triggers | What the clean twin proves |
+| Directory | Stack | Plants, or must stay clear of |
 |---|---|---|
-| `session-portal` | WK-001 session cookie without `Secure` (`secure: false`), WK-014 session cookie without `HttpOnly` (`httpOnly: false`) | The same `session(...)` call with `secure: true` and `httpOnly: true` produces nothing |
-| `dev-console` | WK-015 development error handler always on (`app.use(errorhandler())`), WK-016 permissive CORS with credentials (`origin: true, credentials: true`) | The error handler inside an `if (NODE_ENV === 'development')` block and a fixed origin allow-list with credentials produce nothing |
-| `legacy-inventory` | WK-002 known-vulnerable dependency (`lodash` pinned at 4.17.20, 4 advisories matched in the offline snapshot) | The same app on a patched `lodash` (4.18.1) matches no advisory |
-| `build-pipeline` | WK-003 risky npm settings (a `postinstall` script, and the unpinned range `"dayjs": "*"`), WK-017 non-registry dependency (`"local-utils": "file:./packages/local-utils"`) | Exact registry versions, no install scripts and a plain relative module instead of a `file:` dependency produce nothing |
-| `registry-settings` | WK-018 lockfile without TLS (one `resolved` entry on `http://`), WK-019 npm config weakening TLS (`.npmrc` with `strict-ssl=false` and an `http://` registry) | A lockfile that resolves only over `https://` and an `.npmrc` with an `https://` registry produce nothing |
+| `positive/session-service` | Express 5, express-session, Dockerfile | WK-001 (cookie without `Secure`), WK-014 (without `HttpOnly`), WK-025 twice (an AWS access key id and a billing key in `config/aws.js`), WK-026 (the image runs as root) |
+| `clean/session-service` | same | `secure: true`, `httpOnly: true`, secret and bucket settings from the environment, `USER node` |
+| `positive/service-fleet` | four services: Express, Fastify, Koa, NestJS | WK-015 (error handler mounted unconditionally), WK-016 four times (Express `origin: true` with credentials, `@fastify/cors` `origin: true`, `@koa/cors` with credentials and no origin, NestJS `enableCors({ origin: true })`) |
+| `clean/service-fleet` | same four | the error handler behind a `NODE_ENV` check, every CORS registration on one console origin |
+| `positive/npm-packaging` | Node build tool | WK-003 twice (a `postinstall` script, `"left-pad": "*"`), WK-017 (a `file:` dependency), WK-018 (one lockfile entry resolved over `http://`), WK-019 twice (`strict-ssl=false`, an `http://` registry), WK-002 (lodash 4.17.20) |
+| `clean/npm-packaging` | same | no lifecycle scripts, exact versions, a plain in-repo module instead of a `file:` package, `https://` everywhere, lodash 4.18.1 |
+| `positive/flask-service` | Flask 3, flask-cors, gunicorn | WK-001 and WK-014 (both cookie flags `False`), WK-015 (`debug=True`), WK-016 (`origins="*"` with credentials), WK-020 twice (`http://` index and a trusted host in `pip.conf`), WK-023 (an editable path requirement), WK-002 (gunicorn 21.2.0) |
+| `clean/flask-service` | same | both flags `True`, debug off, an origin allowlist, the index over TLS, registry-only pinned requirements, gunicorn 23.0.0 |
+| `positive/django-service` | Django 5.2, django-cors-headers | WK-001, WK-014 and WK-015 (`DEBUG = True`) in `service/settings.py`, WK-016 (`CORS_ALLOW_ALL_ORIGINS` with credentials), WK-021 (a `cmdclass` hook in `setup.py`), WK-018 (a leftover `poetry.lock` with a package from an `http://` URL), WK-022 (an unpinned `pytest`) |
+| `clean/django-service` | same | `DEBUG = False`, both cookie flags `True`, an origin allowlist, no `cmdclass`, an all-`https` lock, pinned dev requirements |
 
-Every project has a `package-lock.json`, so the dependency scan (WK-002) runs on all ten. In the clean versions it finds nothing.
+Every project has a lockfile, so the dependency check runs on all ten instead of being skipped. The clean lockfiles
+match no advisory in the pinned snapshot.
 
-The `postinstall` script in `positive/build-pipeline` only prints a line. The vulnerable `lodash` version is a normal library with published advisories; it does not run anything on install.
+## Installing and running one
 
-## How to use
+Node projects: `npm ci` and then `npm start` in the project directory. In `service-fleet` that is per service, and
+`services/admin-nestjs` also needs `npm run build`.
 
-1. Upload as an archive. Zip one project folder, for example `positive/session-portal`, so that `package.json` sits at the top of the archive, and upload it as a new review.
-2. Or use the GitHub intake. Point it at this repository (it is private, so the GitHub App must be installed on it). The intake reads the whole repository, so both folders are scanned together. To review one project alone, zip it as above.
-3. Compare each positive review with its clean twin. The positive review should list exactly the weakness ids in the table. The clean review should list none.
+Python projects: `pip install -r requirements.txt` and then the command in the project's README. Both Django and
+Flask projects need their secret from the environment (`SESSION_SECRET`, `DJANGO_SECRET_KEY`), and the Django
+project's `ALLOWED_HOSTS` names the production host, so a local check sends that name.
+
+## Using them with TraceX
+
+Upload one project as a ZIP, with `package.json`, `requirements.txt` or `manage.py` at the top of the archive, and
+review that. One upload is one snapshot: pointing the GitHub intake at the whole repository puts the positives and
+the cleans into a single review.
 
 ## Last verified
 
-Run through the real review pipeline (analyzer sandbox, Semgrep 1.187.0, OSV-Scanner 2.7.1 with the pinned advisory snapshot, internal checks) on tracex `main` at commit `f857424a`, each project uploaded as a zip:
+Run on 2026-12-07 through the engine's own analysers on tracex `main` at `101841c`: the planner and applicability
+rules from `backend/src/tracex/intelligence/tools`, `analyzer-runtime/checks/internal_checks.py`, Semgrep 1.187.0
+with the engine's rule files, Gitleaks 8.30.1 with the engine's `gitleaks.toml`, Trivy 0.77.0 with the engine's
+`.trivyignore`, and OSV-Scanner 2.7.1 offline against the pinned snapshot. The web stack itself was not started for
+this run, so the results below are what the analysers returned, not what a report page rendered.
 
-| Project | Positive | Clean |
-|---|---|---|
-| `session-portal` | WK-001, WK-014 | no findings |
-| `dev-console` | WK-015, WK-016 | no findings |
-| `legacy-inventory` | WK-002 x4 (lodash 4.17.20) | no findings |
-| `build-pipeline` | WK-003 x2, WK-017 | no findings |
-| `registry-settings` | WK-018, WK-019 x2 | no findings |
+| Project | Findings |
+|---|---|
+| `positive/session-service` | WK-001, WK-014, WK-025 x2, WK-026 |
+| `positive/service-fleet` | WK-015, WK-016 x4 |
+| `positive/npm-packaging` | WK-002 x4, WK-003 x2, WK-017, WK-018, WK-019 x2 |
+| `positive/flask-service` | WK-001, WK-002 x2, WK-014, WK-015, WK-016, WK-020 x2, WK-023 |
+| `positive/django-service` | WK-001, WK-014, WK-015, WK-016, WK-018, WK-021, WK-022 |
+| `clean/*` (all five) | none |
 
-Findings are `needs_review` in the report; a match is not proof of exploitability. A clean result means no match in the snapshot taken on 2026-12-04, not that no advisory exists.
+Advisory matches are dated to the pinned snapshot (3779 npm packages and 1727 PyPI packages, refreshed 2026-12-07)
+and are not proof of exploitability. A clean result means no match in that snapshot, not that no advisory exists.

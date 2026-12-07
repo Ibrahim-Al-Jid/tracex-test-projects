@@ -1,0 +1,14 @@
+{
+  "name": "session-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Account portal with server-side sessions",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-session": "^1.19.0"
+  }
+}

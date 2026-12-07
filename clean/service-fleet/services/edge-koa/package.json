@@ -1,0 +1,14 @@
+{
+  "name": "fleet-edge-koa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static edge service",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "koa": "^2.15.3",
+    "@koa/cors": "^5.0.0"
+  }
+}

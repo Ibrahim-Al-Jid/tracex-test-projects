@@ -1,0 +1,7 @@
+{
+  "name": "local-utils",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Slug helpers shared with the docs site",
+  "main": "index.js"
+}
